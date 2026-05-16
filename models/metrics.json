@@ -1,0 +1,12 @@
+{
+  "model_name": "Linear Regression",
+  "rows": 3000,
+  "train_rows": 2400,
+  "test_rows": 600,
+  "r2_score": 1.0,
+  "mae": 0.24,
+  "rmse": 0.29,
+  "target_mean": 328.1,
+  "target_min": 46.0,
+  "target_max": 628.0
+}

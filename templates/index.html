@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crop Yield Prediction</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="shell">
+    <section class="topbar">
+      <div>
+        <p class="eyebrow">Agriculture Analytics</p>
+        <h1>Crop Yield Prediction</h1>
+      </div>
+      <div class="model-pill">
+        <span>{{ metrics.model_name }}</span>
+        <strong>{{ "%.2f"|format(kpis.r2_percent) }}% R2</strong>
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="KPI indicators">
+      <article class="kpi primary">
+        <span>Predicted Yield</span>
+        <strong>{{ "%.2f"|format(kpis.predicted_yield) }}</strong>
+        <div class="meter"><i style="width: {{ kpis.predicted_percent }}%"></i></div>
+      </article>
+      <article class="kpi">
+        <span>Filtered Average</span>
+        <strong>{% if kpis.filtered_average is none %}No rows{% else %}{{ "%.2f"|format(kpis.filtered_average) }}{% endif %}</strong>
+        <small>{{ kpis.filtered_rows }} of {{ kpis.total_rows }} records</small>
+      </article>
+      <article class="kpi">
+        <span>Model RMSE</span>
+        <strong>{{ "%.2f"|format(kpis.rmse) }}</strong>
+        <small>Held-out test error</small>
+      </article>
+      <article class="kpi">
+        <span>Dataset Average</span>
+        <strong>{{ "%.2f"|format(kpis.dataset_average) }}</strong>
+        <small>Baseline crop yield</small>
+      </article>
+    </section>
+
+    <form class="workspace" method="get">
+      <input type="hidden" name="scatter_feature" value="{{ scatter_feature }}">
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Prediction Inputs</h2>
+          <button type="submit">Update</button>
+        </div>
+        <div class="input-grid">
+          {% for feature in features %}
+          <label>
+            <span>{{ display_names[feature] }}</span>
+            <input
+              type="number"
+              name="{{ feature }}"
+              value="{{ values[feature] }}"
+              min="{{ ranges[feature].min }}"
+              max="{{ ranges[feature].max }}"
+              step="0.01">
+          </label>
+          {% endfor %}
+        </div>
+        <div class="feature-bars">
+          {% for card in feature_cards %}
+          <div class="feature-bar">
+            <div>
+              <span>{{ card.name }}</span>
+              <strong>{{ "%.2f"|format(card.value) }}</strong>
+            </div>
+            <div class="track"><i style="width: {{ card.percent }}%"></i></div>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Dataset Filters</h2>
+          <a class="reset" href="{{ url_for('index') }}">Reset</a>
+        </div>
+        <div class="filter-grid">
+          {% for feature in features %}
+          <fieldset>
+            <legend>{{ display_names[feature] }}</legend>
+            <label>
+              <span>Min</span>
+              <input type="number" name="{{ feature }}_min" value="{{ filters[feature].min }}" step="0.01">
+            </label>
+            <label>
+              <span>Max</span>
+              <input type="number" name="{{ feature }}_max" value="{{ filters[feature].max }}" step="0.01">
+            </label>
+          </fieldset>
+          {% endfor %}
+        </div>
+      </section>
+    </form>
+
+    <section class="insight-grid">
+      <article class="panel suggestion-panel">
+        <div class="panel-heading">
+          <h2>Suggestions</h2>
+          <span>{{ suggestions.status }}</span>
+        </div>
+        <p class="suggestion-summary">{{ suggestions.summary }}</p>
+        <div class="target-line">
+          <span>Top-yield threshold</span>
+          <strong>{{ "%.2f"|format(suggestions.high_yield_cutoff) }}</strong>
+        </div>
+        <div class="suggestion-list">
+          {% for item in suggestions.recommendations %}
+          <div class="suggestion-item">
+            <strong>{{ item.action }} {{ item.feature }}</strong>
+            <span>{{ item.detail }}</span>
+            <small>Gap: {{ "%.2f"|format(item.difference) }}</small>
+          </div>
+          {% endfor %}
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading">
+          <h2>Feature Impact</h2>
+          <span>Correlation</span>
+        </div>
+        <div class="correlation-list">
+          {% for item in correlations %}
+          <div class="correlation-row {{ item.direction }}">
+            <span>{{ item.name }}</span>
+            <div class="correlation-track"><i style="width: {{ item.width }}%"></i></div>
+            <strong>{{ "%.3f"|format(item.value) }}</strong>
+          </div>
+          {% endfor %}
+        </div>
+      </article>
+    </section>
+
+    <section class="chart-grid">
+      <article class="panel chart-panel">
+        <div class="panel-heading">
+          <h2>Filtered Yield Distribution</h2>
+          <span>{{ kpis.filtered_rows }} records</span>
+        </div>
+        <div class="histogram" aria-label="Filtered crop yield histogram">
+          {% for bar in histogram %}
+          <div class="histogram-bar" title="{{ bar.label }}">
+            <i style="height: {{ bar.height }}%"></i>
+          </div>
+          {% endfor %}
+        </div>
+      </article>
+
+      <article class="panel chart-panel">
+        <div class="panel-heading">
+          <h2>Yield Scatter</h2>
+          <label class="select-label">
+            <span>Feature</span>
+            <select name="scatter_feature" form="scatter-form" onchange="this.form.submit()">
+              {% for feature in features %}
+              <option value="{{ feature }}" {% if scatter_feature == feature %}selected{% endif %}>
+                {{ display_names[feature] }}
+              </option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+        <form id="scatter-form" method="get">
+          {% for feature in features %}
+          <input type="hidden" name="{{ feature }}" value="{{ values[feature] }}">
+          <input type="hidden" name="{{ feature }}_min" value="{{ filters[feature].min }}">
+          <input type="hidden" name="{{ feature }}_max" value="{{ filters[feature].max }}">
+          {% endfor %}
+        </form>
+        <div class="scatter-plot" aria-label="Feature versus crop yield scatter plot">
+          {% for point in scatter_points %}
+          <i
+            style="left: {{ point.x }}%; top: {{ point.y }}%;"
+            title="{{ display_names[scatter_feature] }} {{ point.feature }}, yield {{ point.yield }}">
+          </i>
+          {% endfor %}
+        </div>
+      </article>
+    </section>
+
+    <section class="panel chart-panel">
+      <div class="panel-heading">
+        <h2>Feature Distributions</h2>
+        <span>Filtered data</span>
+      </div>
+      <div class="mini-chart-grid">
+        {% for chart in feature_distribution %}
+        <div class="mini-chart">
+          <strong>{{ chart.name }}</strong>
+          <div class="mini-bars">
+            {% for bar in chart.bars %}
+            <i style="height: {{ bar.height }}%" title="{{ bar.label }}"></i>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+</body>
+</html>

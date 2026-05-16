@@ -1,0 +1,27 @@
+{
+  "rainfall_mm": {
+    "min": 500.0,
+    "max": 2000.0,
+    "mean": 1263.1
+  },
+  "soil_quality_index": {
+    "min": 1.0,
+    "max": 10.0,
+    "mean": 5.51
+  },
+  "farm_size_hectares": {
+    "min": 10.0,
+    "max": 1000.0,
+    "mean": 498.8
+  },
+  "sunlight_hours": {
+    "min": 4.0,
+    "max": 12.0,
+    "mean": 8.0
+  },
+  "fertilizer_kg": {
+    "min": 100.0,
+    "max": 3000.0,
+    "mean": 1549.45
+  }
+}
